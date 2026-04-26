@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume to Portfolio | Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a; --glass: rgba(30,41,59,0.7); --border: rgba(255,255,255,0.1);
+            --primary: #3b82f6; --accent: #8b5cf6; --text: #f8fafc; --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body {
+            background: var(--bg);
+            background-image: radial-gradient(at 50% 0%, hsla(225,39%,30%,0.4) 0, transparent 60%),
+                              radial-gradient(at 100% 0%, hsla(339,49%,30%,0.4) 0, transparent 50%);
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; color: var(--text);
+        }
+        .orb { position: fixed; border-radius: 50%; filter: blur(80px); z-index: 0; opacity: 0.5; pointer-events: none; }
+        .orb-1 { width: 350px; height: 350px; background: var(--primary); top: -120px; left: -120px; }
+        .orb-2 { width: 400px; height: 400px; background: var(--accent); bottom: -150px; right: -150px; }
+        .card {
+            position: relative; z-index: 1;
+            background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border); border-radius: 24px; padding: 3rem 2.5rem;
+            width: 100%; max-width: 520px; margin: 2rem; text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+        h1 {
+            font-size: 2.4rem; font-weight: 800;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 0.4rem;
+        }
+        .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 1.05rem; }
+        .upload-area {
+            border: 2px dashed rgba(255,255,255,0.2); border-radius: 16px;
+            padding: 2.5rem 1.5rem; margin-bottom: 1.5rem; position: relative;
+            cursor: pointer; background: rgba(0,0,0,0.15); transition: border-color 0.3s, background 0.3s;
+        }
+        .upload-area:hover, .upload-area.dragover { border-color: var(--primary); background: rgba(59,130,246,0.08); }
+        .upload-icon { font-size: 2.8rem; display: block; margin-bottom: 0.75rem; }
+        .upload-text { font-weight: 600; margin-bottom: 0.3rem; }
+        .upload-hint { font-size: 0.85rem; color: var(--muted); }
+        input[type="file"] { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        #file-name { margin-top: 0.75rem; font-weight: 600; color: #60a5fa; word-break: break-all; }
+        .field-group { text-align: left; margin-bottom: 1.5rem; }
+        .field-group label {
+            display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted);
+            margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .theme-select {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+            color: var(--text); padding: 0.75rem 1rem; border-radius: 10px; font-size: 1rem;
+            cursor: pointer; appearance: none; -webkit-appearance: none; transition: border-color 0.3s;
+        }
+        .theme-select:focus { outline: none; border-color: var(--primary); }
+        .theme-select option { background: #1e293b; }
+        .btn-submit {
+            width: 100%; background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: #fff; border: none; padding: 1rem 2rem; font-size: 1.1rem; font-weight: 600;
+            border-radius: 12px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 10px 20px -5px rgba(59,130,246,0.4);
+        }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 18px 30px -8px rgba(59,130,246,0.5); }
+        .btn-submit:active { transform: translateY(1px); }
+    </style>
+</head>
+<body>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="card">
+        <h1>Create Your Portfolio</h1>
+        <p class="subtitle">Upload your resume — we'll do the rest ✨</p>
+        <form action="/" method="POST" enctype="multipart/form-data">
+            <div class="upload-area" id="drop-area">
+                <span class="upload-icon">📄</span>
+                <div class="upload-text">Click or drag & drop your resume</div>
+                <div class="upload-hint">PDF files only</div>
+                <input type="file" id="file-input" name="resume" accept=".pdf" required>
+                <div id="file-name"></div>
+            </div>
+            <div class="field-group">
+                <label for="theme-select">Portfolio Theme</label>
+                <select id="theme-select" name="theme" class="theme-select">
+                    <option value="dark">🌑  Dark (default)</option>
+                    <option value="light">☀️  Light</option>
+                    <option value="blue">🌊  Ocean Blue</option>
+                    <option value="green">🌿  Forest Green</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-submit">Generate Portfolio →</button>
+        </form>
+    </div>
+    <script>
+        const drop = document.getElementById('drop-area');
+        const input = document.getElementById('file-input');
+        const nameEl = document.getElementById('file-name');
+        ['dragenter','dragover','dragleave','drop'].forEach(e =>
+            drop.addEventListener(e, ev => { ev.preventDefault(); ev.stopPropagation(); }));
+        ['dragenter','dragover'].forEach(e => drop.addEventListener(e, () => drop.classList.add('dragover')));
+        ['dragleave','drop'].forEach(e => drop.addEventListener(e, () => drop.classList.remove('dragover')));
+        drop.addEventListener('drop', e => { if(e.dataTransfer.files.length){ input.files=e.dataTransfer.files; nameEl.textContent=input.files[0].name; }});
+        input.addEventListener('change', () => { nameEl.textContent = input.files.length ? input.files[0].name : ''; });
+    </script>
+</body>
+</html>
