@@ -1,47 +1,36 @@
 import re
 
+import json
+
 # ---------------------------------------------------------------------------
 # Job recommendation mapping (no external API needed)
 # ---------------------------------------------------------------------------
 JOB_MAP = [
     {
         "keywords": ["python", "flask", "django"],
-        "title": "Backend Developer",
-        "company": "Remote — LinkedIn",
-        "link": "https://www.linkedin.com/jobs/search/?keywords=backend+developer+python",
+        "role": "Backend Developer",
     },
     {
-        "keywords": ["react", "javascript", "node", "html", "css"],
-        "title": "Frontend Developer",
-        "company": "Remote — LinkedIn",
-        "link": "https://www.linkedin.com/jobs/search/?keywords=frontend+developer+react",
+        "keywords": ["react", "javascript", "js", "node", "html", "css"],
+        "role": "Frontend Developer",
     },
     {
         "keywords": ["sql", "pandas", "numpy", "data"],
-        "title": "Data Analyst",
-        "company": "Remote — LinkedIn",
-        "link": "https://www.linkedin.com/jobs/search/?keywords=data+analyst+sql",
+        "role": "Data Analyst",
     },
     {
         "keywords": ["aws", "docker", "kubernetes", "linux"],
-        "title": "DevOps / Cloud Engineer",
-        "company": "Remote — LinkedIn",
-        "link": "https://www.linkedin.com/jobs/search/?keywords=devops+engineer+aws",
+        "role": "DevOps Engineer",
     },
     {
         "keywords": ["java", "spring"],
-        "title": "Java Developer",
-        "company": "Remote — LinkedIn",
-        "link": "https://www.linkedin.com/jobs/search/?keywords=java+developer",
+        "role": "Java Developer",
     },
     {
         "keywords": ["git"],
-        "title": "Software Developer",
-        "company": "Remote — LinkedIn",
-        "link": "https://www.linkedin.com/jobs/search/?keywords=software+developer",
+        "role": "Software Developer",
     },
 ]
-
 
 def map_jobs(skills):
     """Return up to 5 job recommendations based on detected skills."""
@@ -51,28 +40,66 @@ def map_jobs(skills):
 
     for job in JOB_MAP:
         if any(kw in skills_lower for kw in job["keywords"]):
-            if job["title"] not in seen:
-                matched.append(job)
-                seen.add(job["title"])
+            if job["role"] not in seen:
+                kw_url = job["role"].replace(" ", "+").lower()
+                matched.append({
+                    "role": job["role"],
+                    "link": f"https://www.linkedin.com/jobs/search/?keywords={kw_url}"
+                })
+                seen.add(job["role"])
 
     # Always show at least one fallback role
     if not matched:
-        matched = [
-            {
-                "title": "Software Developer",
-                "company": "Remote — LinkedIn",
-                "link": "https://www.linkedin.com/jobs/search/?keywords=software+developer",
-            }
-        ]
+        matched.append({
+            "role": "Software Developer",
+            "link": "https://www.linkedin.com/jobs/search/?keywords=software+developer"
+        })
 
     return matched[:5]
 
+def score_resume(data, use_ai=False):
+    """
+    Score the resume using rule-based scoring (default) or AI (if use_ai=True).
+    """
+    if use_ai:
+        try:
+            import google.generativeai as genai
+            import os
+            api_key = os.environ.get("GEMINI_API_KEY")
+            if api_key:
+                genai.configure(api_key=api_key)
+                model = genai.GenerativeModel('gemini-1.5-flash')
+                prompt = (
+                    "Analyze this resume like an ATS. Return concise structured output in JSON format with exactly these keys: "
+                    '"score" (integer out of 10), "summary" (string), "strengths" (list of 3 strings), '
+                    '"improvements" (list of 3 strings), "missing_keywords" (list of 3 strings), "best_roles" (list of 3 strings).\n\n'
+                    f"Resume Data: {json.dumps(data)}"
+                )
+                response = model.generate_content(prompt, generation_config={"response_mime_type": "application/json"})
+                ai_data = json.loads(response.text)
+                
+                # If AI returned best_roles, we overwrite the rule-based jobs in data
+                if "best_roles" in ai_data and ai_data["best_roles"]:
+                    data["jobs"] = [
+                        {
+                            "role": role,
+                            "link": f"https://www.linkedin.com/jobs/search/?keywords={role.replace(' ', '+').lower()}"
+                        } for role in ai_data["best_roles"]
+                    ]
+                
+                return {
+                    "score": ai_data.get("score", 7),
+                    "strengths": ai_data.get("strengths", [])[:3],
+                    "improvements": ai_data.get("improvements", [])[:3],
+                    "summary": ai_data.get("summary", ""),
+                    "missing_keywords": ai_data.get("missing_keywords", []),
+                    "best_roles": ai_data.get("best_roles", []),
+                    "is_ai": True
+                }
+        except Exception as e:
+            print(f"AI scoring failed: {e}. Falling back to rule-based scoring.")
 
-def score_resume(data):
-    """
-    Rule-based resume scorer. No AI or API needed.
-    Returns { score (int/10), strengths (list), improvements (list) }
-    """
+    # ---- Rule-based Scoring (Fallback / Default) ----
     score = 0
     strengths = []
     improvements = []
@@ -146,6 +173,7 @@ def score_resume(data):
         "score": score,
         "strengths": strengths[:3],
         "improvements": improvements[:3],
+        "is_ai": False
     }
 
 
@@ -350,3 +378,83 @@ def parse_resume_data(text):
             else:
                 data["extra_sections"][nice].extend(content_lines)
     return data
+
+from collections import Counter
+
+def generate_analytics(data):
+    """Generate basic analytics for the dashboard."""
+    # Score
+    review = score_resume(data)
+    score = review.get("score", 0)
+
+    # Counts
+    skills = data.get("skills", [])
+    skills_count = len(skills) if isinstance(skills, list) else 0
+
+    projects = data.get("projects", [])
+    projects_count = len(projects) if isinstance(projects, list) else 0
+
+    # Top Keywords (basic tokenization of summary + education + projects)
+    text_corpus = data.get("summary", "") + " " + data.get("education", "")
+    if isinstance(projects, list):
+        for p in projects:
+            text_corpus += " " + p.get("name", "") + " " + p.get("description", "")
+            
+    words = re.findall(r'\b[a-zA-Z]{4,}\b', text_corpus.lower())
+    stop_words = {"this", "that", "with", "from", "your", "have", "been", "were", "they", "their", "what", "which", "when", "about", "project", "used", "using", "developed", "built", "created", "under", "over"}
+    filtered = [w for w in words if w not in stop_words]
+    
+    top_keywords = [word for word, count in Counter(filtered).most_common(5)]
+
+    score_percentage = (score / 10.0) * 100
+
+    # Skill Categorization
+    frontend_kws = {"react", "javascript", "js", "html", "css", "vue", "angular", "typescript", "tailwind"}
+    backend_kws = {"python", "java", "c++", "node", "express", "flask", "django", "fastapi", "spring"}
+    data_kws = {"sql", "pandas", "numpy", "tensorflow", "pytorch", "mongodb", "postgresql", "mysql"}
+    tools_kws = {"git", "aws", "docker", "kubernetes", "linux", "azure", "gcp"}
+
+    skill_categories = {"Frontend": 0, "Backend": 0, "Data": 0, "Tools": 0, "Other": 0}
+    if isinstance(skills, list):
+        for s in skills:
+            s_low = s.lower()
+            if s_low in frontend_kws: skill_categories["Frontend"] += 1
+            elif s_low in backend_kws: skill_categories["Backend"] += 1
+            elif s_low in data_kws: skill_categories["Data"] += 1
+            elif s_low in tools_kws: skill_categories["Tools"] += 1
+            else: skill_categories["Other"] += 1
+
+    # Missing Sections & Suggestions
+    missing_sections = []
+    suggestions = []
+    
+    if not data.get("github_links"):
+        missing_sections.append("GitHub Links")
+        suggestions.append("Add your GitHub profile to showcase your code.")
+        
+    summary = data.get("summary", "")
+    if not summary or summary == "No summary provided." or len(summary) < 50:
+        missing_sections.append("Strong Summary")
+        suggestions.append("Write a professional summary (50+ characters) at the top of your resume.")
+        
+    if projects_count < 2:
+        missing_sections.append("Projects")
+        suggestions.append("Include at least 2 detailed projects with links.")
+        
+    if not data.get("education") or data.get("education") == "No education detailed.":
+        missing_sections.append("Education")
+        suggestions.append("Add your educational background.")
+
+    # Only keep top 3 suggestions
+    suggestions = suggestions[:3]
+
+    return {
+        "skills_count": skills_count,
+        "projects_count": projects_count,
+        "score": score,
+        "score_percentage": score_percentage,
+        "top_keywords": top_keywords,
+        "skill_categories": skill_categories,
+        "missing_sections": missing_sections,
+        "suggestions": suggestions
+    }

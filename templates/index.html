@@ -45,7 +45,13 @@
         .upload-icon { font-size: 2.8rem; display: block; margin-bottom: 0.75rem; }
         .upload-text { font-weight: 600; margin-bottom: 0.3rem; }
         .upload-hint { font-size: 0.85rem; color: var(--muted); }
-        input[type="file"] { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        #drop-area input[type="file"] { position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .profile-upload {
+            width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+            color: var(--text); padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.95rem;
+            cursor: pointer; transition: border-color 0.3s;
+        }
+        .profile-upload:focus { outline: none; border-color: var(--primary); }
         #file-name { margin-top: 0.75rem; font-weight: 600; color: #60a5fa; word-break: break-all; }
         .field-group { text-align: left; margin-bottom: 1.5rem; }
         .field-group label {
@@ -82,6 +88,10 @@
                 <div class="upload-hint">PDF files only</div>
                 <input type="file" id="file-input" name="resume" accept=".pdf" required>
                 <div id="file-name"></div>
+            </div>
+            <div class="field-group">
+                <label for="profile-img-input">Profile Image (Optional)</label>
+                <input type="file" id="profile-img-input" name="profile_image" accept="image/*" class="profile-upload">
             </div>
             <div class="field-group">
                 <label for="theme-select">Portfolio Theme</label>
