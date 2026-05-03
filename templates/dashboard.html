@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Portfolio Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&family=Inter:wght@300;400;500;700;800&family=Roboto:wght@300;400;500;700;800&family=Poppins:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { margin: 0; overflow: hidden; } /* Dashboard owns the full viewport */
+        
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Left Pane: Controls & Analytics */
+        .sidebar-pane {
+            background: var(--bg);
+            border-right: 1px solid var(--card-border);
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Right Pane: Live Preview */
+        .preview-pane {
+            background: var(--bg2);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .preview-header h2 { font-size: 1.2rem; margin: 0; color: var(--text); }
+        
+        .preview-frame-wrapper {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        iframe#preview-frame {
+            width: 100%; height: 100%; border: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            body { overflow: auto; }
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            .preview-pane { height: 800px; }
+        }
+
+        /* UI Cards */
+        .dash-card {
+            background: var(--card); border: 1px solid var(--card-border);
+            border-radius: 12px; padding: 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .dash-card h3 {
+            margin-bottom: 1rem; font-size: 1.1rem; color: var(--text);
+            display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;
+        }
+
+        /* Personalization Header */
+        .profile-header { display: flex; align-items: center; gap: 1rem; }
+        .profile-img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+        .profile-info h1 { font-size: 1.25rem; margin: 0; line-height: 1.2; }
+        .profile-role { font-size: 0.85rem; color: var(--primary); font-weight: 600; }
+        .profile-meta { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+        /* Forms */
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; }
+        .form-control {
+            width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--card-border);
+            color: var(--text); padding: 0.6rem 0.8rem; border-radius: 6px;
+            font-family: inherit; font-size: 0.9rem;
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+        
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--card-border); font-size: 0.9rem;}
+        .toggle-row:last-child { border-bottom: none; }
+        
+        /* Buttons */
+        .btn {
+            display: inline-block; width: 100%; padding: 0.75rem;
+            background: var(--primary); color: #fff; text-align: center;
+            border: none; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; transition: background 0.2s, transform 0.2s;
+            text-decoration: none; margin-bottom: 0.5rem;
+        }
+        .btn:hover { background: var(--primary-h); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 1px solid var(--card-border); color: var(--text); }
+        .btn-outline:hover { background: rgba(255,255,255,0.05); transform: translateY(-2px); border-color: var(--primary); }
+
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.3); border: 1px solid var(--card-border); transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: var(--muted); transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); border-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); background-color: #fff; }
+
+        /* Analytics Progress Bar */
+        .progress-bar-bg { background: rgba(0,0,0,0.3); border-radius: 10px; height: 8px; width: 100%; overflow: hidden; margin: 0.5rem 0; border: 1px solid var(--card-border); }
+        .progress-bar-fill { background: linear-gradient(90deg, var(--primary), var(--secondary)); height: 100%; transition: width 0.5s ease-out; }
+        
+        /* Badges & Tags */
+        .tags-wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+        .tag { font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 4px; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); }
+        .tag-warn { color: #f59e0b; border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.1); }
+        
+        /* Suggestion List */
+        .suggestion-list { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; color: var(--muted); }
+        .suggestion-list li { padding: 0.4rem 0; border-bottom: 1px dashed var(--card-border); display: flex; gap: 0.5rem; }
+        .suggestion-list li:last-child { border-bottom: none; }
+        .suggestion-list li::before { content: '💡'; }
+
+        /* Toast Notifications */
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background: var(--primary); color: #fff; padding: 0.8rem 1.2rem; border-radius: 8px; font-size: 0.9rem; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,0.3); animation: slideIn 0.3s ease forwards; pointer-events: auto; }
+        .toast.hiding { animation: fadeOut 0.3s ease forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateY(10px); } }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-layout">
+        
+        <!-- LEFT PANE: Controls -->
+        <aside class="sidebar-pane">
+            
+            <div class="profile-header">
+                {% if data.image %}
+                <img src="{{ data.image }}" class="profile-img" alt="Profile">
+                {% else %}
+                <img src="/static/default_avatar.svg" class="profile-img" alt="Profile">
+                {% endif %}
+                <div class="profile-info">
+                    <h1>{{ data.name.split(' ')[0] if data.name else 'User' }}</h1>
+                    <div class="profile-role">{{ data.jobs[0].role if data.jobs else 'Professional' }}</div>
+                    <div class="profile-meta">Last Updated: {{ created_at.split(' ')[0] if created_at else 'Just now' }}</div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS CARD -->
+            <div class="dash-card">
+                <h3>📊 Resume Strength</h3>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600;">
+                    <span>Score: {{ data.analytics.score }}/10</span>
+                    <span style="color: var(--primary);">{{ data.analytics.score_percentage | int }}%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" style="width: {{ data.analytics.score_percentage }}%;"></div>
+                </div>
+                
+                <div style="margin-top: 1rem;">
+                    <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase;">Missing Sections</span>
+                    {% if data.analytics.missing_sections %}
+                    <div class="tags-wrap">
+                        {% for section in data.analytics.missing_sections %}
+                        <span class="tag tag-warn">{{ section }}</span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div style="font-size: 0.85rem; color: #10b981; margin-top: 0.2rem;">✓ All core sections present</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- SMART SUGGESTIONS -->
+            {% if data.analytics.suggestions %}
+            <div class="dash-card" style="border-color: rgba(59,130,246,0.3); background: linear-gradient(180deg, var(--card) 0%, rgba(59,130,246,0.05) 100%);">
+                <h3>✨ Improve Your Portfolio</h3>
+                <ul class="suggestion-list">
+                    {% for suggestion in data.analytics.suggestions %}
+                    <li>{{ suggestion }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- CUSTOMIZATION CONTROLS -->
+            <div class="dash-card">
+                <h3>🎨 Customization</h3>
+                
+                <form id="settings-form">
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Theme</label>
+                            <select name="theme" class="form-control config-input">
+                                <option value="dark" {% if data.settings.theme == 'dark' %}selected{% endif %}>Dark</option>
+                                <option value="light" {% if data.settings.theme == 'light' %}selected{% endif %}>Light</option>
+                                <option value="blue" {% if data.settings.theme == 'blue' %}selected{% endif %}>Blue</option>
+                                <option value="green" {% if data.settings.theme == 'green' %}selected{% endif %}>Green</option>
+                                <option value="custom" {% if data.settings.theme == 'custom' %}selected{% endif %}>Custom</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Font</label>
+                            <select name="font" class="form-control config-input">
+                                <option value="poppins" {% if data.settings.font == 'poppins' %}selected{% endif %}>Poppins</option>
+                                <option value="inter" {% if data.settings.font == 'inter' %}selected{% endif %}>Inter</option>
+                                <option value="outfit" {% if data.settings.font == 'outfit' %}selected{% endif %}>Outfit</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Custom Theme Pickers (Hidden by default) -->
+                    <div id="custom-color-pickers" style="display: {% if data.settings.theme == 'custom' %}flex{% else %}none{% endif %}; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
+                        <div class="form-group" style="flex: 1; min-width: 80px;">
+                            <label>Background</label>
+                            <input type="color" name="custom_bg" class="form-control config-input" style="padding: 0.2rem; height: 40px;" value="{{ data.settings.custom_bg | default('#0f172a') }}">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 80px;">
+                            <label>Text</label>
+                            <input type="color" name="custom_text" class="form-control config-input" style="padding: 0.2rem; height: 40px;" value="{{ data.settings.custom_text | default('#f8fafc') }}">
+                        </div>
+                        <div class="form-group" style="flex: 1; min-width: 80px;">
+                            <label>Accent</label>
+                            <input type="color" name="custom_accent" class="form-control config-input" style="padding: 0.2rem; height: 40px;" value="{{ data.settings.custom_accent | default('#3b82f6') }}">
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 0.5rem;">
+                        <label style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.5rem;">Section Visibility</label>
+                        <div class="toggle-row">
+                            <span>Projects</span>
+                            <label class="switch">
+                                <input type="checkbox" name="show_projects" class="config-input" {% if data.settings.show_projects %}checked{% endif %}>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span>Skills</span>
+                            <label class="switch">
+                                <input type="checkbox" name="show_skills" class="config-input" {% if data.settings.show_skills %}checked{% endif %}>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-row">
+                            <span>Job Recommendations</span>
+                            <label class="switch">
+                                <input type="checkbox" name="show_jobs" class="config-input" {% if data.settings.show_jobs %}checked{% endif %}>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- QUICK ACTIONS -->
+            <div class="dash-card">
+                <h3>🚀 Quick Actions</h3>
+                <a href="/" class="btn btn-outline" style="text-align: left; padding: 0.6rem 1rem;">📄 Upload New Resume</a>
+                
+                <div class="form-group" style="margin-top: 1rem; margin-bottom: 0;">
+                    <label>Shareable Link</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="share-url" class="form-control" value="{{ request.host_url }}portfolio/{{ slug }}" readonly style="font-size: 0.8rem;">
+                        <button type="button" class="btn" style="width: auto; margin: 0; padding: 0.4rem 0.8rem;" onclick="copyLink()">Copy</button>
+                    </div>
+                </div>
+            </div>
+            
+        </aside>
+
+        <!-- RIGHT PANE: Live Preview -->
+        <main class="preview-pane">
+            <div class="preview-header">
+                <h2>Live Preview</h2>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a href="/portfolio/{{ slug }}?print=1" target="_blank" class="btn btn-outline" style="margin: 0; padding: 0.4rem 1rem; width: auto; font-size: 0.85rem;">🖨️ PDF</a>
+                    <a href="/portfolio/{{ slug }}" target="_blank" class="btn" style="margin: 0; padding: 0.4rem 1rem; width: auto; font-size: 0.85rem;">Open ↗</a>
+                </div>
+            </div>
+            <div class="preview-frame-wrapper">
+                <iframe id="preview-frame" src="/portfolio/{{ slug }}"></iframe>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script>
+        // --- TOAST SYSTEM ---
+        function showToast(message, duration = 3000) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 300); // Wait for fade out animation
+            }, duration);
+        }
+
+        // --- COPY LINK ---
+        function copyLink() {
+            const input = document.getElementById('share-url');
+            input.select();
+            document.execCommand('copy');
+            showToast('Link copied to clipboard!');
+        }
+
+        // --- Custom Theme Toggle ---
+        document.querySelector('select[name="theme"]').addEventListener('change', (e) => {
+            document.getElementById('custom-color-pickers').style.display = (e.target.value === 'custom') ? 'flex' : 'none';
+        });
+
+        // --- AJAX PREFERENCE SAVING ---
+        const inputs = document.querySelectorAll('.config-input');
+        inputs.forEach(input => {
+            input.addEventListener('change', () => {
+                // Gather data
+                const form = document.getElementById('settings-form');
+                const formData = new FormData(form);
+                
+                const payload = {
+                    theme: formData.get('theme'),
+                    font: formData.get('font'),
+                    custom_bg: formData.get('custom_bg'),
+                    custom_text: formData.get('custom_text'),
+                    custom_accent: formData.get('custom_accent'),
+                    // Checkboxes only appear in FormData if checked
+                    show_projects: formData.get('show_projects') === 'on',
+                    show_skills: formData.get('show_skills') === 'on',
+                    show_jobs: formData.get('show_jobs') === 'on'
+                };
+
+                // Send to backend via JSON
+                fetch('/dashboard/{{ slug }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if(data.status === 'success') {
+                        showToast('Preferences Saved!');
+                        // Reload iframe seamlessly
+                        document.getElementById('preview-frame').contentWindow.location.reload();
+                    }
+                })
+                .catch(err => {
+                    console.error("Failed to save", err);
+                    showToast('Error saving preferences');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

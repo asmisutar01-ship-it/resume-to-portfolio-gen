@@ -1,402 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="{{ data.theme | default('dark') }}">
+<html lang="en" data-theme="{{ data.settings.theme | default('dark') }}" data-font="{{ data.settings.font | default('outfit') }}" {% if data.settings.theme == 'custom' %}style="--bg: {{ data.settings.custom_bg }}; --bg2: {{ data.settings.custom_bg }}; --text: {{ data.settings.custom_text }}; --primary: {{ data.settings.custom_accent }}; --secondary: {{ data.settings.custom_accent }};"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ data.name }} — Portfolio</title>
     <meta name="description" content="Portfolio generated from resume for {{ data.name }}.">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&display=swap" rel="stylesheet">
-    <style>
-        /* ================================================================
-           THEME SYSTEM — variables switch per [data-theme] attribute
-        ================================================================ */
-        [data-theme="dark"] {
-            --bg: #0f172a; --bg2: #1e293b;
-            --card: rgba(30,41,59,0.75); --card-border: rgba(255,255,255,0.1);
-            --primary: #3b82f6; --primary-h: #2563eb;
-            --secondary: #8b5cf6;
-            --text: #f8fafc; --muted: #94a3b8;
-            --gradient-orb1: rgba(59,130,246,0.18); --gradient-orb2: rgba(139,92,246,0.18);
-        }
-        [data-theme="light"] {
-            --bg: #f1f5f9; --bg2: #e2e8f0;
-            --card: rgba(255,255,255,0.85); --card-border: rgba(0,0,0,0.08);
-            --primary: #2563eb; --primary-h: #1d4ed8;
-            --secondary: #7c3aed;
-            --text: #0f172a; --muted: #475569;
-            --gradient-orb1: rgba(37,99,235,0.12); --gradient-orb2: rgba(124,58,237,0.12);
-        }
-        [data-theme="blue"] {
-            --bg: #0c1a2e; --bg2: #0f2644;
-            --card: rgba(10,36,99,0.55); --card-border: rgba(56,189,248,0.15);
-            --primary: #38bdf8; --primary-h: #0ea5e9;
-            --secondary: #818cf8;
-            --text: #e0f2fe; --muted: #93c5fd;
-            --gradient-orb1: rgba(56,189,248,0.15); --gradient-orb2: rgba(129,140,248,0.15);
-        }
-        [data-theme="green"] {
-            --bg: #0a1f0a; --bg2: #14321a;
-            --card: rgba(20,60,20,0.6); --card-border: rgba(34,197,94,0.15);
-            --primary: #22c55e; --primary-h: #16a34a;
-            --secondary: #86efac;
-            --text: #f0fdf4; --muted: #86efac;
-            --gradient-orb1: rgba(34,197,94,0.15); --gradient-orb2: rgba(134,239,172,0.1);
-        }
-
-        /* ================================================================
-           RESET & BASE
-        ================================================================ */
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Outfit', sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            min-height: 100vh;
-            background-image:
-                radial-gradient(circle at top right, var(--gradient-orb1), transparent 45%),
-                radial-gradient(circle at bottom left, var(--gradient-orb2), transparent 45%);
-            background-attachment: fixed;
-            transition: background-color 0.3s;
-        }
-
-        /* ================================================================
-           NAVBAR
-        ================================================================ */
-        .navbar {
-            padding: 1.25rem 5%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--card-border);
-            background: rgba(0,0,0,0.2);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            position: sticky; top: 0; z-index: 100;
-        }
-        .logo {
-            font-size: 1.4rem; font-weight: 800;
-            background: linear-gradient(to right, var(--primary), var(--secondary));
-            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .nav-actions { display: flex; gap: 0.75rem; align-items: center; }
-        .nav-link {
-            color: var(--text); text-decoration: none; font-size: 0.9rem;
-            font-weight: 500; padding: 0.5rem 1rem; border-radius: 8px;
-            border: 1px solid var(--card-border); transition: all 0.2s;
-        }
-        .nav-link:hover { background: var(--card); }
-        .nav-link.primary {
-            background: var(--primary); border-color: transparent; color: #fff;
-        }
-        .nav-link.primary:hover { background: var(--primary-h); }
-
-        /* Share bar */
-        .share-bar {
-            background: var(--card); border-bottom: 1px solid var(--card-border);
-            padding: 0.6rem 5%; display: flex; align-items: center; gap: 0.75rem;
-            font-size: 0.85rem; color: var(--muted);
-        }
-        .share-bar input {
-            flex: 1; background: var(--bg); border: 1px solid var(--card-border);
-            color: var(--text); padding: 0.35rem 0.75rem; border-radius: 6px;
-            font-size: 0.85rem; font-family: monospace;
-        }
-        .share-bar button {
-            background: var(--primary); color: #fff; border: none;
-            padding: 0.35rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
-            transition: background 0.2s;
-        }
-        .share-bar button:hover { background: var(--primary-h); }
-
-        /* ================================================================
-           LAYOUT
-        ================================================================ */
-        .container { max-width: 980px; margin: 0 auto; padding: 0 5% 4rem; }
-
-        /* ================================================================
-           HERO
-        ================================================================ */
-        .hero {
-            display: flex; flex-direction: column; align-items: center;
-            padding: 3.5rem 0 2.5rem; text-align: center;
-            animation: fadeUp 0.8s ease both;
-        }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(24px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-        .avatar-wrap {
-            width: 110px; height: 110px; border-radius: 50%;
-            border: 3px solid var(--primary);
-            overflow: hidden; margin-bottom: 1.5rem;
-            box-shadow: 0 0 30px rgba(0,0,0,0.4);
-        }
-        .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
-        .hero-greeting {
-            font-size: 0.85rem; font-weight: 700; letter-spacing: 2px;
-            text-transform: uppercase; color: var(--primary); margin-bottom: 0.5rem;
-        }
-        .hero-name {
-            font-size: 3.5rem; font-weight: 800; line-height: 1.1;
-            text-transform: capitalize; margin-bottom: 1.25rem;
-        }
-        .contact-row {
-            display: flex; flex-wrap: wrap; justify-content: center;
-            gap: 1rem; font-size: 1rem; color: var(--muted);
-        }
-        .contact-item { display: flex; align-items: center; gap: 0.4rem; }
-        .contact-item a { color: var(--primary); text-decoration: none; }
-        .contact-item a:hover { text-decoration: underline; }
-
-        /* ================================================================
-           SECTION COMMON
-        ================================================================ */
-        section { margin-bottom: 3rem; animation: fadeUp 0.8s ease both; }
-        .section-title {
-            font-size: 1.6rem; font-weight: 700; color: var(--text);
-            margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.75rem;
-        }
-        .section-title::after {
-            content: ''; flex: 1; height: 1px;
-            background: linear-gradient(to right, var(--card-border), transparent);
-        }
-
-        /* ================================================================
-           CARD
-        ================================================================ */
-        .card {
-            background: var(--card); border: 1px solid var(--card-border);
-            border-radius: 16px; padding: 1.75rem; backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
-        }
-        .card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 16px 36px -12px rgba(0,0,0,0.45);
-            border-color: rgba(255,255,255,0.18);
-        }
-        .text-content { color: var(--muted); font-size: 1.05rem; line-height: 1.8; }
-        .fallback { color: var(--muted); font-style: italic; }
-
-        /* ================================================================
-           SKILLS
-        ================================================================ */
-        .skills-grid { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-        .skill-badge {
-            background: rgba(59,130,246,0.12); color: var(--primary);
-            border: 1px solid rgba(59,130,246,0.25);
-            padding: 0.45rem 1.1rem; border-radius: 50px;
-            font-size: 0.95rem; font-weight: 500; transition: all 0.25s;
-        }
-        .skill-badge:hover { background: rgba(59,130,246,0.22); transform: scale(1.05); }
-
-        /* ================================================================
-           PROJECTS GRID
-        ================================================================ */
-        .projects-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-            gap: 1.25rem;
-        }
-        .project-card {
-            background: var(--card); border: 1px solid var(--card-border);
-            border-radius: 16px; padding: 1.5rem;
-            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            display: flex; flex-direction: column; gap: 0.6rem;
-            position: relative; overflow: hidden;
-            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
-        }
-        .project-card::before {
-            content: ''; position: absolute; top: 0; left: 0;
-            width: 4px; height: 100%;
-            background: linear-gradient(to bottom, var(--primary), var(--secondary));
-            opacity: 0; transition: opacity 0.3s;
-        }
-        .project-card:hover { transform: translateY(-5px); box-shadow: 0 18px 36px -12px rgba(0,0,0,0.5); border-color: rgba(255,255,255,0.2); }
-        .project-card:hover::before { opacity: 1; }
-        .project-num { font-size: 0.72rem; font-weight: 700; color: var(--primary); letter-spacing: 2px; text-transform: uppercase; }
-        .project-name { font-size: 1.1rem; font-weight: 700; color: var(--text); }
-        .project-desc { font-size: 0.92rem; color: var(--muted); line-height: 1.65; flex: 1; }
-        .btn-view {
-            display: inline-block; margin-top: 0.5rem; align-self: flex-start;
-            padding: 0.5rem 1.1rem;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: #fff; text-decoration: none; border-radius: 8px;
-            font-size: 0.88rem; font-weight: 600;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .btn-view:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(59,130,246,0.6); }
-
-        /* ================================================================
-           JOB RECOMMENDATIONS
-        ================================================================ */
-        .jobs-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 1.25rem;
-        }
-        .job-card {
-            background: var(--card); border: 1px solid var(--card-border);
-            border-radius: 16px; padding: 1.5rem;
-            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-            display: flex; flex-direction: column; gap: 0.5rem;
-            transition: transform 0.3s, box-shadow 0.3s;
-        }
-        .job-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -10px rgba(0,0,0,0.45); }
-        .job-icon { font-size: 1.6rem; }
-        .job-title { font-size: 1.05rem; font-weight: 700; color: var(--text); }
-        .job-company { font-size: 0.88rem; color: var(--muted); }
-        .btn-apply {
-            display: inline-block; margin-top: auto; padding-top: 0.75rem;
-            color: var(--primary); font-weight: 600; font-size: 0.9rem;
-            text-decoration: none; transition: color 0.2s;
-        }
-        .btn-apply:hover { color: var(--secondary); text-decoration: underline; }
-
-        /* ================================================================
-           LINKS / EXTERNAL
-        ================================================================ */
-        .links-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
-        .links-list a {
-            color: var(--secondary); text-decoration: none; font-weight: 500;
-            display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem;
-        }
-        .links-list a:hover { text-decoration: underline; }
-
-        /* ================================================================
-           EMPTY STATE
-        ================================================================ */
-        .empty-state {
-            text-align: center; padding: 3.5rem 2rem;
-            background: var(--card); border: 1px solid var(--card-border);
-            border-radius: 16px; margin-top: 3rem;
-        }
-        .empty-state h2 { margin-bottom: 0.75rem; }
-        .empty-state p { color: var(--muted); }
-
-        /* ================================================================
-           RESPONSIVE
-        ================================================================ */
-        @media (max-width: 600px) {
-            .hero-name { font-size: 2.4rem; }
-            .projects-grid { grid-template-columns: 1fr; }
-        }
-
-        /* ================================================================
-           HAMBURGER BUTTON
-        ================================================================ */
-        .hamburger {
-            background: none; border: none; cursor: pointer;
-            display: flex; flex-direction: column; justify-content: space-between;
-            width: 26px; height: 20px; padding: 0; flex-shrink: 0;
-        }
-        .hamburger span {
-            display: block; height: 2px; width: 100%;
-            background: var(--text); border-radius: 2px;
-            transition: transform 0.3s, opacity 0.3s;
-        }
-        .hamburger.open span:nth-child(1) { transform: translateY(9px) rotate(45deg); }
-        .hamburger.open span:nth-child(2) { opacity: 0; }
-        .hamburger.open span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
-
-        /* ================================================================
-           SIDEBAR DRAWER
-        ================================================================ */
-        .sidebar-overlay {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
-            z-index: 199; opacity: 0; pointer-events: none;
-            transition: opacity 0.3s;
-        }
-        .sidebar-overlay.active { opacity: 1; pointer-events: all; }
-
-        .sidebar {
-            position: fixed; top: 0; left: 0; height: 100vh; width: 320px;
-            background: var(--bg2, var(--bg));
-            border-right: 1px solid var(--card-border);
-            z-index: 200; transform: translateX(-100%);
-            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
-            overflow-y: auto; display: flex; flex-direction: column;
-            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-        }
-        .sidebar.open { transform: translateX(0); }
-
-        .sidebar-header {
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid var(--card-border);
-            font-size: 1.1rem; font-weight: 700; color: var(--text);
-            display: flex; justify-content: space-between; align-items: center;
-            position: sticky; top: 0;
-            background: var(--bg2, var(--bg));
-        }
-        .sidebar-close {
-            background: none; border: none; color: var(--muted);
-            font-size: 1.4rem; cursor: pointer; line-height: 1;
-            transition: color 0.2s;
-        }
-        .sidebar-close:hover { color: var(--text); }
-
-        .sidebar-body { padding: 1.5rem; flex: 1; }
-
-        .sidebar-section-title {
-            font-size: 0.78rem; font-weight: 700; letter-spacing: 2px;
-            text-transform: uppercase; color: var(--primary);
-            margin-bottom: 1rem; margin-top: 1.5rem;
-        }
-        .sidebar-section-title:first-child { margin-top: 0; }
-
-        /* Job cards inside sidebar */
-        .sidebar-job {
-            background: var(--card); border: 1px solid var(--card-border);
-            border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 0.8rem;
-            display: flex; flex-direction: column; gap: 0.35rem;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .sidebar-job:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(0,0,0,0.4); }
-        .sidebar-job-title { font-size: 0.98rem; font-weight: 700; color: var(--text); }
-        .sidebar-job-company { font-size: 0.82rem; color: var(--muted); }
-        .sidebar-job-apply {
-            display: inline-block; margin-top: 0.4rem;
-            color: var(--primary); font-size: 0.85rem; font-weight: 600;
-            text-decoration: none;
-        }
-        .sidebar-job-apply:hover { text-decoration: underline; color: var(--secondary); }
-
-        /* Resume Review styles */
-        .review-placeholder {
-            background: var(--card); border: 1px solid var(--card-border);
-            border-radius: 12px; padding: 1.25rem; text-align: center; color: var(--muted);
-            font-size: 0.9rem; line-height: 1.6;
-        }
-        .review-placeholder span { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
-
-        .score-ring-wrap {
-            display: flex; flex-direction: column; align-items: center;
-            margin-bottom: 1.25rem;
-        }
-        .score-ring {
-            width: 80px; height: 80px; border-radius: 50%;
-            border: 5px solid var(--primary);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.5rem; font-weight: 800; color: var(--text);
-            background: var(--card); box-shadow: 0 0 20px -5px var(--primary);
-            margin-bottom: 0.4rem;
-        }
-        .score-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
-
-        .review-list { list-style: none; padding: 0; margin-bottom: 1rem; }
-        .review-list li {
-            font-size: 0.88rem; color: var(--muted); padding: 0.4rem 0;
-            border-bottom: 1px solid var(--card-border);
-            display: flex; align-items: flex-start; gap: 0.5rem; line-height: 1.5;
-        }
-        .review-list li:last-child { border-bottom: none; }
-        .review-list li .ri { flex-shrink: 0; font-size: 0.9rem; }
-        .review-subhead {
-            font-size: 0.78rem; font-weight: 700; letter-spacing: 1px;
-            text-transform: uppercase; color: var(--text); margin-bottom: 0.5rem;
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700;800&family=Inter:wght@300;400;500;700;800&family=Roboto:wght@300;400;500;700;800&family=Poppins:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <!-- SIDEBAR OVERLAY -->
@@ -420,6 +30,13 @@
                     <div class="score-label">Resume Score</div>
                 </div>
 
+                {% if data.review.is_ai and data.review.summary %}
+                <div class="ai-summary" style="background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); padding: 0.8rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem; color: var(--text);">
+                    <div style="font-weight: bold; margin-bottom: 0.4rem; color: var(--primary);">✨ AI Summary</div>
+                    {{ data.review.summary }}
+                </div>
+                {% endif %}
+
                 <!-- Strengths -->
                 <p class="review-subhead">✅ Strengths</p>
                 <ul class="review-list">
@@ -435,6 +52,15 @@
                     <li><span class="ri">→</span> {{ i }}</li>
                     {% endfor %}
                 </ul>
+
+                {% if data.review.is_ai and data.review.missing_keywords %}
+                <p class="review-subhead" style="margin-top: 1rem;">🔍 Missing Keywords</p>
+                <div class="skills-grid" style="margin-bottom: 1rem;">
+                    {% for kw in data.review.missing_keywords %}
+                    <span class="skill-badge" style="font-size: 0.75rem; padding: 0.2rem 0.6rem;">{{ kw }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
             {% else %}
             <div class="review-placeholder">
@@ -444,17 +70,18 @@
             {% endif %}
 
             <!-- Job Recommendations -->
+            {% if data.settings.show_jobs %}
             <div class="sidebar-section-title">💼 Job Recommendations</div>
             {% if data.jobs %}
                 {% for job in data.jobs %}
                 <div class="sidebar-job">
-                    <div class="sidebar-job-title">{{ job.title }}</div>
-                    <div class="sidebar-job-company">{{ job.company }}</div>
-                    <a href="{{ job.link }}" target="_blank" rel="noopener" class="sidebar-job-apply">Apply on LinkedIn →</a>
+                    <div class="sidebar-job-title">{{ job.role }}</div>
+                    <a href="{{ job.link }}" target="_blank" rel="noopener" class="sidebar-job-apply">Search on LinkedIn →</a>
                 </div>
                 {% endfor %}
             {% else %}
             <p style="color:var(--muted);font-size:0.9rem;">No job recommendations found.</p>
+            {% endif %}
             {% endif %}
 
         </div>
@@ -486,7 +113,7 @@
         <!-- HERO -->
         <section class="hero">
             <div class="avatar-wrap">
-                <img src="{{ data.profile_image | default('/static/default_avatar.svg') }}"
+                <img src="{{ data.image | default('/static/default_avatar.svg') }}"
                      alt="{{ data.name }} profile photo"
                      onerror="this.src='/static/default_avatar.svg'">
             </div>
@@ -522,7 +149,7 @@
         </section>
 
         <!-- SKILLS -->
-        {% if data.skills %}
+        {% if data.settings.show_skills and data.skills %}
         <section>
             <h2 class="section-title">Technical Skills</h2>
             <div class="card">
@@ -536,6 +163,7 @@
         {% endif %}
 
         <!-- PROJECTS -->
+        {% if data.settings.show_projects %}
         <section>
             <h2 class="section-title">Projects</h2>
             {% if data.projects and data.projects != "No projects detailed." %}
@@ -563,6 +191,7 @@
             </div>
             {% endif %}
         </section>
+        {% endif %}
 
         <!-- EDUCATION -->
         <section>
@@ -622,6 +251,16 @@
     {% endif %}
 
     <script>
+        // Check if print parameter is in URL
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('print')) {
+            window.onload = function() {
+                setTimeout(() => {
+                    window.print();
+                }, 500);
+            };
+        }
+
         function copyLink() {
             const input = document.getElementById('share-url');
             if (!input) return;
